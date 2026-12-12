@@ -115,7 +115,7 @@
                                     {{ end }}
                                 </div>
                                 <div class="col-sm-8">
-                                    <input name="name-{{ $language }}" placeholder="Localized name" required type="text" class="form-control" id="mod-name{{ $index }}-{{ $language }}" value="{{ $path }}" data-bs-toggle="tooltip" data-bs-html="true" title="This is the localized name for the mod (defaults to the name in <code>metadata.json</code>)">
+                                    <input name="name-{{ $language }}" placeholder="Localized name" required type="text" class="form-control" id="mod-name{{ $index }}-{{ $language }}" value="{{ $path }}" data-bs-toggle="tooltip" data-bs-html="true" title="This is the localized name for the mod (defaults to the name in the mod metadata)">
                                 </div>
                                 <div class="col-sm-2">
                                     <a class="btn btn-danger w-100" href="mod/{{ $index }}/name/remove/{{ $language }}">Remove</a>

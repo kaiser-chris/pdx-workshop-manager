@@ -15,6 +15,7 @@ import (
 	"bahmut.de/pdx-workshop-manager/config"
 	"bahmut.de/pdx-workshop-manager/logging"
 	"bahmut.de/pdx-workshop-manager/manager"
+	"bahmut.de/pdx-workshop-manager/metadata"
 	"bahmut.de/pdx-workshop-manager/steam"
 	"bahmut.de/pdx-workshop-manager/web/resource/static"
 	"github.com/pkg/browser"
@@ -22,8 +23,9 @@ import (
 
 var window *MainWindow
 var games = []*Game{
-	{Identifier: 529340, Name: "Victoria 3"},
-	{Identifier: 3450310, Name: "Europa Universalis V"},
+	{Identifier: metadata.Victoria3, Name: "Victoria 3"},
+	{Identifier: metadata.EuropaUniversalis5, Name: "Europa Universalis V"},
+	{Identifier: metadata.CrusaderKings3, Name: "Crusader Kings III"},
 }
 
 const (

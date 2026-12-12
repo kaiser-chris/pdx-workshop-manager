@@ -26,15 +26,28 @@ There are both **Windows** and **Linux** builds. If requested a **MacOSX** build
 ## Supported Games
 - [Victoria 3](https://store.steampowered.com/app/529340/Victoria_3/)
 - [Europa Universalis V](https://store.steampowered.com/app/3450310/Europa_Universalis_V/)
+- [Crusader Kings III](https://store.steampowered.com/app/1158310/Crusader_Kings_III/)
 
 ## How does it work?
 
-The tool will parse the `metadata.json` of either a provided configured mod
+The tool will parse the mod metadata of either a provided configured mod
 or each configured mod and then publish the mod to the steam workshop.
 
+The metadata file depends on the game:
+
+| Game                                  | Metadata file                                    |
+|---------------------------------------|--------------------------------------------------|
+| Victoria 3, Europa Universalis V      | `.metadata/metadata.json` in the mod directory   |
+| Crusader Kings III                    | `descriptor.mod` in the mod directory ([format](https://ck3.paradoxwikis.com/Mod_structure#The_.mod_files)) |
+
+For **Crusader Kings III** the `name`, `version` and `tags` are read from the `descriptor.mod`.
+The workshop id is stored there as `remote_file_id`:
+- If `remote_file_id` is set, it is used as the workshop id (it takes precedence over the configured `id`, which is updated to match)
+- If it is not set, the configured `id` is used, or a new workshop item is created when the `id` is `0`, and the id is then written into the `descriptor.mod` before uploading
+
 It supports the following features:
-- Updating the workshop **name** for different languages based on configuration or the `metadata.json`
-- Updating the workshop **tags** based on the tags in the `metadata.json`
+- Updating the workshop **name** for different languages based on configuration or the mod metadata
+- Updating the workshop **tags** based on the tags in the mod metadata
 - Updating the workshop **description** for different languages based on configured files
 - Updating the workshop **thumbnail**
 - Adding a **change note** to workshop update based on a configured directory
@@ -45,12 +58,12 @@ The tool is configured using a json file.
 
 ### Attributes
 
-- **REQUIRED** `game` steam app id of the game to upload for
+- **REQUIRED** `game` steam app id of the game to upload for (`529340` Victoria 3, `3450310` Europa Universalis V, `1158310` Crusader Kings III)
 - **REQUIRED** `mods`a list of mods that can be uploaded
 - **REQUIRED** `id` id of the mod to upload, if kept `0` it will create the mod on the first upload and replace the id with the newly created one
 - **REQUIRED** `directory` location of the mod, either a relative path from the executable or an absolute path
 - **OPTIONAL** `thumbnail` thumbnail file located in the mod directory (defaults to `thumbnail.png`)
-- **OPTIONAL** `names` map of steam [api language code](https://partner.steamgames.com/doc/store/localization/languages) to localized mod names (defaults to the name defined in the `metadata.json`)
+- **OPTIONAL** `names` map of steam [api language code](https://partner.steamgames.com/doc/store/localization/languages) to localized mod names (defaults to the name defined in the mod metadata)
 - **OPTIONAL** `descriptions` map of steam [api language code](https://partner.steamgames.com/doc/store/localization/languages) to file containing the localized steam description bbcode
 - **OPTIONAL** `change-note-directory` directory containing files with version based change notes (see [change notes](#adding-workshop-change-notes))
 
@@ -80,7 +93,7 @@ The tool is configured using a json file.
 
 The application will try to add change notes if a `change-note-directory` is defined.
 
-It does this by reading the `version` attribute from the `metadata.json` and adding a `.bbcode` at the end.
+It does this by reading the `version` attribute from the mod metadata and adding a `.bbcode` at the end.
 
 So if a mod has the version `1.0.1` it will try to find a file called `1.0.1.bbcode` in the change note directory.
 

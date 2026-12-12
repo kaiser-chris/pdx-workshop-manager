@@ -45,27 +45,32 @@
 
     <div class="mx-4 mt-4">
         <h2 id="how-does-it-work-">How does it work?</h2>
-        <p>The tool will parse the <code>metadata.json</code> of a configured mod and then publish the mod to the steam workshop.</p>
+        <p>The tool will parse the mod metadata of a configured mod and then publish the mod to the steam workshop.</p>
+        <ul>
+            <li><strong>Victoria 3</strong> and <strong>Europa Universalis V</strong>: <code>.metadata/metadata.json</code> in the mod directory</li>
+            <li><strong>Crusader Kings III</strong>: <code>descriptor.mod</code> in the mod directory</li>
+        </ul>
+        <p>For <strong>Crusader Kings III</strong> the workshop id is stored as <code>remote_file_id</code> in the <code>descriptor.mod</code>. If it is set, it is used instead of the configured identifier. After the first upload (or if it is missing) the tool writes the workshop id into the <code>descriptor.mod</code>.</p>
         <p>It supports the following features:</p>
         <ul>
-            <li>Updating the workshop <strong>name</strong> for different languages based on configuration or the <code>metadata.json</code></li>
-            <li>Updating the workshop <strong>tags</strong> based on the tags in the <code>metadata.json</code></li>
+            <li>Updating the workshop <strong>name</strong> for different languages based on configuration or the mod metadata</li>
+            <li>Updating the workshop <strong>tags</strong> based on the tags in the mod metadata</li>
             <li>Updating the workshop <strong>description</strong> for different languages based on configured files</li>
             <li>Updating the workshop <strong>thumbnail</strong></li>
             <li>Adding a <strong>change note</strong> to workshop update based on a configured directory</li>
         </ul>
         <h3 id="parameters">Parameters</h3>
         <ul>
-            <li><strong>Identifier</strong> (REQUIRED) is the steam workshop id of the mod to upload, if kept <code>0</code> it will create the mod on the first upload and replace the id with the newly created one</li>
+            <li><strong>Identifier</strong> (REQUIRED) is the steam workshop id of the mod to upload, if kept <code>0</code> it will create the mod on the first upload and replace the id with the newly created one (for Crusader Kings III the <code>remote_file_id</code> of the <code>descriptor.mod</code> is used if set)</li>
             <li><strong>Mod Directory</strong> (REQUIRED) location of the mod, either a relative path from the executable or an absolute path</li>
             <li><strong>Steam Thumbnail</strong> (REQUIRED) is the filename of the thumbnail in the mod folder (defaults to <code>thumbnail.png</code>)</li>
-            <li><strong>Localized Names</strong> (OPTIONAL) list of localized names for the mod (defaults to the name in <code>metadata.json</code>)</li>
+            <li><strong>Localized Names</strong> (OPTIONAL) list of localized names for the mod (defaults to the name in the mod metadata)</li>
             <li><strong>Localized Description Files</strong> (OPTIONAL) list of localized text files containing the steam description bbcode</li>
             <li><strong>Change Note Directory</strong> (OPTIONAL) is a directory containing files with version based change notes (see <a href="#adding-workshop-change-notes">change notes</a>)</li>
         </ul>
         <h2 id="adding-workshop-change-notes">Adding Workshop Change Notes</h2>
         <p>The application will try to add change notes if a <strong>Change Note Directory</strong> is defined.</p>
-        <p>It does this by reading the <code>version</code> attribute from the <code>metadata.json</code> and adding a <code>.bbcode</code> at the end.</p>
+        <p>It does this by reading the <code>version</code> attribute from the mod metadata and adding a <code>.bbcode</code> at the end.</p>
         <p>So if a mod has the version <code>1.0.1</code> it will try to find a file called <code>1.0.1.bbcode</code> in the defined change note directory.</p>
     </div>
 

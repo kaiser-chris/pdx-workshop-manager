@@ -1,11 +1,8 @@
 package manager
 
 import (
-	"bufio"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -13,6 +10,7 @@ import (
 
 	"bahmut.de/pdx-workshop-manager/config"
 	"bahmut.de/pdx-workshop-manager/logging"
+	"bahmut.de/pdx-workshop-manager/metadata"
 	"bahmut.de/pdx-workshop-manager/steam"
 )
 
@@ -22,14 +20,8 @@ type ModUploadData struct {
 	Descriptions map[steam.ApiLanguage]string
 	ChangeNotes  map[steam.ApiLanguage]string
 	Thumbnail    string
-	Metadata     *ModMetadata
+	Metadata     *metadata.Metadata
 	Config       *config.ModConfig
-}
-
-type ModMetadata struct {
-	Name    string   `json:"name"`
-	Version string   `json:"version"`
-	Tags    []string `json:"tags"`
 }
 
 func Init(appConfig *config.ApplicationConfig) error {
@@ -54,12 +46,33 @@ func UploadMod(appConfig *config.ApplicationConfig, modConfig *config.ModConfig)
 		return err
 	}
 
+	// Games like Crusader Kings III keep the workshop id in the mod descriptor.
+	// If it is already set there, it takes precedence over the configured id.
+	remoteFileId := data.Metadata.RemoteFileId
+	if remoteFileId != 0 && modConfig.Identifier != remoteFileId {
+		if modConfig.Identifier != 0 {
+			logging.Warnf(
+				"configured mod id %d differs from remote_file_id %d in %s, using %d",
+				modConfig.Identifier, remoteFileId, data.Metadata.Path, remoteFileId,
+			)
+		}
+		modConfig.Identifier = remoteFileId
+	}
+
 	if modConfig.Identifier == 0 {
 		identifier, err := createMod(appConfig.Game)
 		if err != nil {
 			return err
 		}
 		data.Config.Identifier = identifier
+	}
+
+	// Persist the workshop id in the descriptor before uploading, so the uploaded mod contains it
+	if data.Metadata.SupportsRemoteFileId() && data.Metadata.RemoteFileId != modConfig.Identifier {
+		err = data.Metadata.SaveRemoteFileId(modConfig.Identifier)
+		if err != nil {
+			return err
+		}
 	}
 
 	err = appConfig.Save()
@@ -83,39 +96,12 @@ func createModUploadData(config *config.ModConfig, game uint) (*ModUploadData, e
 	uploadData.ChangeNotes = make(map[steam.ApiLanguage]string)
 
 	// Read metadata file
-	metadataPath := filepath.Join(config.Directory, ".metadata", "metadata.json")
-	metadataFile, err := os.Open(metadataPath)
+	modMetadata, err := metadata.Load(game, config.Directory)
 	if err != nil {
-		return nil, fmt.Errorf("failed to open metadata file: %w", err)
-	}
-	defer func(metadataFile *os.File) {
-		err := metadataFile.Close()
-		if err != nil {
-			logging.Fatal(err)
-		}
-	}(metadataFile)
-
-	metadataReader := bufio.NewReader(metadataFile)
-	bom, _, err := metadataReader.ReadRune()
-	if err != nil {
-		log.Fatal(err)
-	}
-	if bom != '\uFEFF' {
-		err := metadataReader.UnreadRune() // Not a BOM -- put the rune back
-		if err != nil {
-			return nil, fmt.Errorf("failed to check metadata file bom: %w", err)
-		}
+		return nil, err
 	}
 
-	// Decode metadata json
-	decoder := json.NewDecoder(metadataReader)
-	var metadata ModMetadata
-	err = decoder.Decode(&metadata)
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse metadata file: %w", err)
-	}
-
-	uploadData.Metadata = &metadata
+	uploadData.Metadata = modMetadata
 	uploadData.Thumbnail = filepath.Join(config.Directory, config.Thumbnail)
 	if _, err := os.Stat(uploadData.Thumbnail); errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("failed to find steam thumbnail in the mod root: %s", uploadData.Thumbnail)
@@ -131,7 +117,7 @@ func createModUploadData(config *config.ModConfig, game uint) (*ModUploadData, e
 		}
 	}
 
-	uploadData.Names[steam.English] = metadata.Name
+	uploadData.Names[steam.English] = modMetadata.Name
 	if config.Names != nil && len(config.Names) > 0 {
 		for language, name := range config.Names {
 			uploadData.Names[language] = name
@@ -150,7 +136,7 @@ func createModUploadData(config *config.ModConfig, game uint) (*ModUploadData, e
 
 	if config.ChangeNoteDirectories != nil && len(config.ChangeNoteDirectories) > 0 {
 		for language, descFile := range config.ChangeNoteDirectories {
-			changeNotePath := filepath.Join(descFile, metadata.Version+".bbcode")
+			changeNotePath := filepath.Join(descFile, modMetadata.Version+".bbcode")
 			content, err := os.ReadFile(changeNotePath)
 			if err != nil {
 				logging.Warnf("failed to read '%s' changeNote file %s: %v", language, changeNotePath, err)
